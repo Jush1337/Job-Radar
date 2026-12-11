@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#00463c">
+<title>Job-Radar</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<section id="sperre" class="sperre" hidden>
+ <div>
+  <img src="icon-192.png" alt="" width="88" height="88">
+  <h1>Job-Radar</h1>
+  <form id="s-form">
+   <label for="s-pw">Passwort</label>
+   <input id="s-pw" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+   <label class="haken"><input type="checkbox" id="s-zeig"> Passwort anzeigen</label>
+   <button class="voll" id="s-ok">Öffnen</button>
+   <p id="s-text" role="status">Nur beim ersten Mal nötig, danach merkt sich dieses Handy den Schlüssel.</p>
+  </form>
+ </div>
+</section>
+<section id="hinweis" class="sperre"><div><img src="icon-192.png" alt="" width="88" height="88"><h1>Job-Radar</h1><p id="h-text" role="status">Stellen werden geladen …</p><button class="voll" id="h-neu" type="button" hidden>Noch einmal versuchen</button></div></section>
+
+<div id="app" hidden>
+ <main>
+  <section id="v-stellen" class="ansicht">
+   <header class="kopf">
+    <div class="titel"><h1>Stellen</h1><p class="stand"></p></div>
+    <div class="suche"><input id="f-q" type="search" placeholder="Firma, Ort oder Stichwort" aria-label="Suche" enterkeyhint="search"><button type="button" id="b-filter">Filter<span id="n-filter"></span></button></div>
+    <div class="reihe" id="f-chance" role="group" aria-label="Chance"></div>
+   </header>
+   <div class="unterkopf"><p id="treffer" aria-live="polite"></p><select id="f-sort" aria-label="Sortierung"><option value="chance">Nach Chance</option><option value="neu">Neueste zuerst</option><option value="km">Nach Entfernung</option><option value="geh">Höchstes Gehalt</option></select></div>
+   <div class="liste" id="liste"></div>
+   <div class="leer" id="leer" hidden><p>Keine Stelle passt zu diesem Filter.</p><button type="button" class="knopf" id="leer-weg">Filter zurücksetzen</button></div>
+   <button type="button" class="knopf mitte" id="weiter" hidden></button>
+  </section>
+
+  <section id="v-karte" class="ansicht gruen" hidden>
+   <header class="kopf"><div class="titel"><h1>Karte</h1><p class="stand"></p></div>
+    <div class="reihe" id="k-mitte" role="group" aria-label="Mittelpunkt"></div>
+    <div class="reihe" id="k-radius" role="group" aria-label="Umkreis"></div></header>
+   <p class="befund" id="befund"></p>
+   <div class="karte" id="karte"></div>
+   <p class="legende"><span><i class="l-hoch"></i>Gute Chance</span><span><i class="l-mittel"></i>Versuch wert</span><span><i class="l-auto"></i>Übrige</span></p>
+   <div id="k-wahl" class="liste" aria-live="polite"></div>
+  </section>
+
+  <section id="v-gemerkt" class="ansicht" hidden>
+   <header class="kopf"><div class="titel"><h1>Gemerkt</h1><p class="stand"></p></div></header>
+   <div class="liste" id="m-liste"></div>
+   <div class="leer" id="m-leer"><p>Noch nichts gemerkt. Öffne eine Stelle und tippe auf „Merken“. Die Liste bleibt auf diesem Handy.</p></div>
+  </section>
+
+  <section id="v-mehr" class="ansicht" hidden>
+   <header class="kopf"><div class="titel"><h1>Mehr</h1><p class="stand"></p></div></header>
+   <div class="text">
+    <h2>Weitere Portale</h2>
+    <p>Diese Seiten lassen sich nicht automatisch auslesen. Die Links öffnen dort die Suche mit deinem Stichwort.</p>
+    <select id="p-begriff" aria-label="Stichwort für die Portale"></select>
+    <div class="links" id="p-links"></div>
+    <details id="d-gering"><summary>Geringe Chance <span id="n-gering"></span></summary><div class="liste" id="gering"></div></details>
+    <details id="d-weg"><summary>Nicht mehr ausgeschrieben <span id="n-weg"></span></summary><div id="weg"></div></details>
+    <h2>Daten</h2>
+    <p id="e-stand"></p>
+    <button type="button" class="knopf" id="e-neu">Jetzt aktualisieren</button>
+    <p id="e-text" role="status"></p>
+    <h2>So liest du die Angaben</h2>
+    <p>„Gute Chance“ und „Versuch wert“ hat Claude einzeln anhand deines Lebenslaufs bewertet. Die „Vorauswahl“ ist nur nach Stichwörtern sortiert.</p>
+    <p>Gehalt „laut Anzeige“ nennt der Arbeitgeber. „Üblich im Beruf“ ist ein Vergleichswert aus dem Entgeltatlas der Arbeitsagentur, beim Einstieg liegt man eher am unteren Ende. Entfernungen sind Luftlinie.</p>
+    <h2>App sperren</h2>
+    <p>Löscht den gespeicherten Schlüssel auf diesem Handy. Danach fragt die App wieder nach dem Passwort. Deine Merkliste bleibt.</p>
+    <button type="button" class="knopf" id="e-sperren">App sperren</button>
+   </div>
+  </section>
+ </main>
+ <nav id="leiste" aria-label="Hauptbereiche">
+  <a href="#stellen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/></svg>Stellen</a>
+  <a href="#karte"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/></svg>Karte</a>
+  <a href="#gemerkt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg>Gemerkt</a>
+  <a href="#mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mehr</a>
+ </nav>
+</div>
+
+<div id="blatt" class="blatt" role="dialog" aria-modal="true" aria-labelledby="b-titel" hidden>
+ <header><button type="button" class="zurueck" id="b-zu" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="b-titel" tabindex="-1"></h2></header>
+ <div class="inhalt" id="b-inhalt"></div>
+ <div class="inhalt" id="b-filterform" hidden>
+  <fieldset><legend>Umkreis in km</legend><div class="umbruch" id="f-radius"></div></fieldset>
+  <fieldset><legend>Gemessen ab</legend><div class="umbruch" id="f-mitte"></div></fieldset>
+  <fieldset><legend>Nur Stellen</legend><div class="umbruch" id="f-tog"></div></fieldset>
+  <div class="wahl">
+   <label>Gehalt im Jahr<select id="f-gehalt"><option value="0">Egal</option><option value="36000">ab 36.000 €</option><option value="42000">ab 42.000 €</option><option value="48000">ab 48.000 €</option><option value="54000">ab 54.000 €</option><option value="60000">ab 60.000 €</option><option value="70000">ab 70.000 €</option></select></label>
+   <label>Verlangter Abschluss<select id="f-abschluss"><option value="">Egal</option><option value="studium">Nur Studium genannt</option><option value="beides">Studium oder Ausbildung</option><option value="ausbildung">Ausbildung genügt</option></select></label>
+   <label>Arbeitszeit<select id="f-zeit"><option value="">Egal</option><option>Vollzeit</option><option>Teilzeit</option></select></label>
+   <label>Vertrag<select id="f-vertrag"><option value="">Egal</option><option value="unbefristet">Unbefristet</option><option value="befristet">Befristet</option></select></label>
+   <label>Online seit<select id="f-alter"><option value="0">Egal</option><option value="3">höchstens 3 Tagen</option><option value="7">höchstens 7 Tagen</option><option value="14">höchstens 14 Tagen</option><option value="30">höchstens 30 Tagen</option></select></label>
+   <label>Portal<select id="f-quelle"></select></label>
+  </div>
+  <fieldset><legend>Branche des Arbeitgebers</legend><div class="umbruch" id="f-branchen"></div></fieldset>
+  <fieldset><legend>Fachrichtung der Stelle</legend><div class="umbruch" id="f-felder"></div></fieldset>
+ </div>
+ <footer id="b-fuss"></footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
