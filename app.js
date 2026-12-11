@@ -302,9 +302,10 @@ const start=async()=>{
  zeigeNur('sperre');
 };
 $('s-form').addEventListener('submit',async e=>{
- e.preventDefault();const b=$('s-ok'),pw=$('s-pw').value.trim();if(!pw)return;
+ e.preventDefault();const b=$('s-ok'),pw=$('s-pw').value.trim().normalize('NFC');if(!pw)return;
  b.disabled=true;b.textContent='Wird geöffnet …';
  let d=null,key=null;
+ try{paketJetzt=await holen();}catch(x){}
  try{key=await ableiten(pw,paketJetzt);d=await oeffnen(key,paketJetzt);}catch(x){}
  b.disabled=false;b.textContent='Öffnen';
  if(!d){$('s-text').textContent='Das Passwort stimmt nicht. Achte auf Bindestriche und Kleinschreibung.';$('s-pw').select();return;}
