@@ -7,7 +7,7 @@ const FELD={ee:'Erneuerbare Energien & PV',netze:'Netze & Versorger',vertrieb:'V
 const CH={hoch:'Gute Chance',mittel:'Versuch wert',auto:'Vorauswahl',gering:'Geringe Chance'};
 const RANG={hoch:0,mittel:1,auto:2,gering:3};
 const ABS={studium:'Studium verlangt',beides:'Studium oder Ausbildung',ausbildung:'Ausbildung genügt'};
-const STAEDTE=[['Erfurt',50.985,11.03],['Weimar',50.98,11.33],['Gera',50.88,12.08],['Saalfeld',50.65,11.36],['Suhl',50.61,10.69],['Eisenach',50.98,10.32],['Leipzig',51.34,12.37],['Halle',51.48,11.97],['Zwickau',50.72,12.49],['Chemnitz',50.83,12.92],['Dresden',51.05,13.74],['Nürnberg',49.45,11.08],['Bamberg',49.9,10.9],['Würzburg',49.79,9.95],['Kassel',51.31,9.5],['Magdeburg',52.12,11.63],['Berlin',52.52,13.4],['Hannover',52.37,9.73],['Frankfurt',50.11,8.68],['Regensburg',49.01,12.1]];
+const STAEDTE=[['Berlin',52.52,13.4],['Hamburg',53.55,10],['München',48.14,11.58],['Köln',50.94,6.96],['Frankfurt',50.11,8.68],['Stuttgart',48.78,9.18],['Leipzig',51.34,12.37],['Hannover',52.37,9.73],['Nürnberg',49.45,11.08],['Dresden',51.05,13.74],['Bremen',53.08,8.8],['Erfurt',50.985,11.03],['Dortmund',51.51,7.47],['Kassel',51.31,9.5],['Rostock',54.09,12.1],['Freiburg',47.99,7.85],['Saarbrücken',49.23,7],['Kiel',54.32,10.13],['Passau',48.57,13.43],['Magdeburg',52.12,11.63],['Regensburg',49.01,12.1],['Würzburg',49.79,9.95],['Mannheim',49.49,8.47],['Münster',51.96,7.63],['Augsburg',48.37,10.9],['Cottbus',51.76,14.33],['Schwerin',53.63,11.41],['Halle',51.48,11.97],['Chemnitz',50.83,12.92],['Göttingen',51.53,9.93],['Braunschweig',52.27,10.52],['Koblenz',50.36,7.59],['Ulm',48.4,9.99],['Bamberg',49.9,10.9],['Weimar',50.98,11.33],['Gera',50.88,12.08],['Zwickau',50.72,12.49],['Suhl',50.61,10.69],['Eisenach',50.98,10.32],['Saalfeld',50.65,11.36]];
 const BEGRIFFE=['Umwelttechnik','Photovoltaik','Erneuerbare Energien','Projektingenieur','Energieberater','Technischer Vertrieb','Trainee'];
 const TAGE=x=>Math.floor((Date.now()-new Date(x+'T00:00'))/864e5);
 const TOG={neu:['Neu',j=>j.neu],geh:['Mit Gehaltsangabe',j=>j.geh&&j.geh.art!=='atlas'],quer:['Quereinstieg möglich',j=>j.quer],einst:['Für Einsteiger',j=>j.einsteiger||j.trainee],ohneerf:['Ohne mehrjährige Erfahrung',j=>!j.erfahrung&&!((j.jahre||0)>2)],home:['Homeoffice',j=>j.homeoffice],reise:['Ohne Reisetätigkeit',j=>!j.reise],wagen:['Firmenwagen',j=>j.wagen],direkt:['Ohne Personalvermittler',j=>!j.vermittler],trainee:['Trainee-Programme',j=>j.trainee]};
@@ -124,40 +124,106 @@ const zeige=()=>{
 const setze=o=>{Object.assign(st,o);menge=SEITE;zeige();};
 
 /* ---------- Karte ---------- */
+/* Ausschnitt: Maßstab z.k und Mitte z.x/z.y in km ab Mittelpunkt. Beim Zoomen wird neu gezeichnet, damit die Punkte auseinanderrücken. */
+let z={k:1,x:0,y:0},punkte=[],alleP=[],mass={},bild=0;
+const MAX=60; // höchstens so viele Pixel je Kilometer, näher sind die Ortsangaben der Anzeigen nicht genau
+const ganz=()=>{z={k:1,x:0,y:0};};
 const zeichne=()=>{
  const K=jobs.filter(j=>km(j)<=st.radius),W=$('karte').clientWidth;
  $('k-radius').innerHTML=RADIEN.map(r=>knopf(r,r+' km',r===st.radius)).join('');
  $('k-mitte').innerHTML=MITTEN.map(m=>knopf(m,'um '+m,m===st.mitte)).join('');
+ const an=$('k-radius').querySelector('[aria-pressed=true]');
+ if(an)$('k-radius').scrollLeft=an.offsetLeft-$('k-radius').offsetLeft-($('k-radius').clientWidth-an.offsetWidth)/2;
  const gut=K.filter(j=>j.chance==='hoch'||j.chance==='mittel').length;
  $('befund').textContent=`${anzahl(K.length,'Stelle','Stellen')}, davon ${gut||'keine'} mit realistischer Chance`;
  if(!W)return;
- const c=W/2,R=W/2-14,f=R/st.radius,[la0,lo0]=D.mitten[st.mitte],co=Math.cos(la0*Math.PI/180);
- const xy=(la,lo)=>[(lo-lo0)*co*111.32*f,-(la-la0)*111.2*f];
- const alle=RADIEN.filter(r=>r<=st.radius),ringe=alle.filter((r,i)=>r===st.radius||(r-(alle[i-1]||0))*f>26&&(st.radius-r)*f>26);
- const belegt=[[c-40,c-20,c+40,c+50]],stadt=[];
- for(const [n,la,lo] of STAEDTE){
-  if(n===st.mitte)continue;
-  const [x,y]=xy(la,lo);if(Math.hypot(x,y)>R*.93)continue;
-  const b=n.length*7.6,links=x+b+24>R,l=links?[c+x-b-22,c+y-9,c+x-18,c+y+9]:[c+x+18,c+y-9,c+x+b+22,c+y+9];
-  if(belegt.some(o=>l[0]<o[2]&&l[2]>o[0]&&l[1]<o[3]&&l[3]>o[1]))continue;
-  belegt.push(l);stadt.push(`<text x="${(links?l[2]:l[0]).toFixed(1)}" y="${(c+y+4.5).toFixed(1)}" text-anchor="${links?'end':'start'}">${n}</text>`);
- }
- const zahl={};punkte=[];
- const P=K.filter(j=>j.lat).sort((a,b)=>RANG[a.chance]-RANG[b.chance]).map(j=>{
-  const k=j.lat.toFixed(2)+j.lon.toFixed(2),n=zahl[k]=(zahl[k]??-1)+1,w=n*2.4,d=n?4.2*Math.sqrt(n):0;
-  let [x,y]=xy(j.lat,j.lon);x+=d*Math.cos(w);y+=d*Math.sin(w);
-  const m=Math.hypot(x,y);if(m>R){x*=R/m;y*=R/m;}
-  punkte.push([c+x,c+y,j]);
-  return `<circle class="p ${esc(j.chance)}" cx="${(c+x).toFixed(1)}" cy="${(c+y).toFixed(1)}" r="${j.chance==='hoch'?7:j.chance==='mittel'?5.5:3}"/>`;
- }).reverse().join('');
- $('karte').innerHTML=`<svg viewBox="0 0 ${W} ${W}" role="img" aria-label="Karte mit ${K.length} Stellen bis ${st.radius} km um ${esc(st.mitte)}">${ringe.slice().reverse().map(r=>`<circle class="ring" cx="${c}" cy="${c}" r="${(r*f).toFixed(1)}"/>`).join('')}${stadt.join('')}<text x="${c}" y="${c+40}" text-anchor="middle" font-weight="700">${esc(st.mitte)}</text>${P}<circle class="herz" cx="${c}" cy="${c}" r="3"/>${ringe.map(r=>`<text class="ringtext" x="${c}" y="${(c-r*f+4).toFixed(1)}" text-anchor="middle">${r} km</text>`).join('')}<g id="k-an"></g></svg>`;
+ const [la0,lo0]=D.mitten[st.mitte],co=Math.cos(la0*Math.PI/180),lage=(la,lo)=>[(lo-lo0)*co*111.32,-(la-la0)*111.2];
+ const R=W/2-14,zahl={};
+ mass={W,c:W/2,R,f:R/st.radius,n:K.length,staedte:STAEDTE.filter(s=>s[0]!==st.mitte).map(([n,la,lo])=>[n,...lage(la,lo)])};
+ alleP=K.filter(j=>j.lat).sort((a,b)=>RANG[a.chance]-RANG[b.chance]).map(j=>{
+  const o=j.lat.toFixed(2)+j.lon.toFixed(2);zahl[o]=(zahl[o]??-1)+1;
+  return {j,o,n:zahl[o],p:lage(j.lat,j.lon)};
+ });
+ for(const p of alleP)p.von=zahl[p.o]+1;
+ // Ortsnamen: bekannte Städte an ihrem echten Platz, andere dort, wo die meisten ihrer Stellen liegen (einzelne Anzeigen haben falsche Koordinaten)
+ const fest=new Set([st.mitte,...STAEDTE.map(s=>s[0])]),je={},mittel=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
+ for(const p of alleP){const n=ortsname(p.j);if(n&&!fest.has(n))(je[n]=je[n]||[]).push(p.p);}
+ const haufen=alleP.filter(p=>!p.n),platz=([n,x,y])=>{
+  let h=null,d=4;for(const q of haufen){const w=Math.hypot(q.p[0]-x,q.p[1]-y)-(q.von>5?1:0);if(w<d){d=w;h=q;}}
+  return h?{n,x:h.p[0],y:h.p[1],von:h.von}:{n,x,y,von:0};
+ };
+ mass.heimat=platz([st.mitte,0,0]);
+ mass.staedte=mass.staedte.map(platz);
+ mass.orte=Object.entries(je).map(([n,a])=>platz([n,mittel(a.map(q=>q[0])),mittel(a.map(q=>q[1]))])).sort((a,b)=>b.von-a.von);
+ male();
  waehle(punkte.filter(p=>p[2].id===gewaehlt));
 };
-let punkte=[];
+const grenzen=()=>{
+ z.k=Math.min(Math.max(1,MAX/mass.f),Math.max(1,z.k));
+ const weit=Math.hypot(z.x,z.y),darf=st.radius*(1-1/z.k);
+ if(weit>darf){const t=weit?darf/weit:0;z.x*=t;z.y*=t;}
+};
+const male=()=>{
+ if(!mass.W)return;
+ grenzen();
+ const {W,c,R,f}=mass,s=f*z.k,nah=z.k>1.01,X=x=>c+(x-z.x)*s,Y=y=>c+(y-z.y)*s;
+ const weite=Math.min(1,Math.max(0,Math.log(s/3)/Math.log(MAX/3))),gross=Math.max(weite,Math.min(.35,Math.log2(z.k)/8)),abstand=4.2+12.8*weite;
+ mass.einzeln=abstand>=11;
+ const sicht=(x,y,r=30)=>x>-r&&x<W+r&&y>-r&&y<W+r;
+ const ringe=RADIEN.filter(r=>r<=st.radius).sort((a,b)=>b-a).reduce((L,r)=>!L.length||(L[L.length-1]-r)*s>30&&r*s>30?[...L,r]:L,[]);
+ const belegt=[],texte=[],genannt=new Set();
+ const schrift=(n,x,y,fett,rand)=>{
+  const b=n.length*7.6+8;
+  const m=[x-b/2,y-rand-18],k=[m[0],m[1],m[0]+b,m[1]+18];
+  if(genannt.has(n)||k[0]<2||k[2]>W-2||k[1]<2||k[3]>W-2||belegt.some(o=>k[0]<o[2]&&k[2]>o[0]&&k[1]<o[3]&&k[3]>o[1]))return;
+  belegt.push(k);genannt.add(n);texte.push(`<text x="${(m[0]+b/2).toFixed(1)}" y="${(m[1]+13.5).toFixed(1)}" text-anchor="middle"${fett?' font-weight="700"':''}>${esc(n)}</text>`);
+ };
+ if(!nah)belegt.push([c-40,c-20,c+40,c+22]);
+ for(const r of ringe)belegt.push([X(0)-30,Y(0)-r*s-8,X(0)+30,Y(0)-r*s+8]);
+ const ueber=p=>p.von?9+5*gross+abstand*Math.sqrt(p.von-1):8;
+ const name=(p,fett)=>{const x=X(p.x),y=Y(p.y);if(nah?sicht(x,y,0):Math.hypot(x-c,y-c)<R*.93)schrift(p.n,x,y,fett,ueber(p));};
+ if(nah)name(mass.heimat,true);else{texte.push(`<text x="${c}" y="${c+40}" text-anchor="middle" font-weight="700">${esc(st.mitte)}</text>`);belegt.push([c-30,c+24,c+30,c+46]);genannt.add(st.mitte);}
+ punkte=[];
+ const sichtbar=[];
+ for(const p of alleP){
+  const w=p.n*2.4,d=p.n?abstand*Math.sqrt(p.n):0;
+  let x=X(p.p[0])+d*Math.cos(w),y=Y(p.p[1])+d*Math.sin(w);
+  if(!nah){const m=Math.hypot(x-c,y-c);if(m>R){x=c+(x-c)*R/m;y=c+(y-c)*R/m;}}
+  if(!sicht(x,y))continue;
+  const g=p.j.chance;
+  punkte.push([x,y,p.j]);
+  sichtbar.push(`<circle class="p ${esc(g)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(g==='hoch'?7+4*gross:g==='mittel'?5.5+4.5*gross:3+6*gross).toFixed(1)}"/>`);
+ }
+ for(const p of mass.staedte)name(p);
+ if(s>=1.5&&nah)for(const p of mass.orte)name(p); // nah genug: auch die kleineren Orte
+ if(nah&&!texte.length){ // kein Ort im Bild: den nächsten am Rand nennen, damit man weiß, wo man ist
+  const weg=q=>Math.hypot(X(q.x)-c,Y(q.y)-c),p=[mass.heimat,...mass.staedte,...mass.orte].sort((a,b)=>weg(a)-weg(b))[0],b=p.n.length*7.6+12,m=(v,a,o)=>Math.min(o,Math.max(a,v));
+  schrift(p.n,m(X(p.x),b/2,W-b/2),m(Y(p.y),30,W-44),false,0);
+ }
+ const ring=ringe.map(r=>[r,r*s]);
+ const strich=[100,50,20,10,5,2,1].find(n=>n*s<=W*.3)||1;
+ const leiste=nah?`<path class="massstab" d="M12 ${W-18}v6h${(strich*s).toFixed(1)}v-6"/><text x="12" y="${W-24}">${strich} km</text>`:'';
+ $('karte').classList.toggle('nah',nah);
+ $('karte').innerHTML=`<svg viewBox="0 0 ${W} ${W}" role="img" aria-label="Karte mit ${mass.n} Stellen bis ${st.radius} km um ${esc(st.mitte)}">${ring.map(([,r])=>`<circle class="ring" cx="${X(0).toFixed(1)}" cy="${Y(0).toFixed(1)}" r="${r.toFixed(1)}"/>`).join('')}${sichtbar.reverse().join('')}<circle class="herz" cx="${X(0).toFixed(1)}" cy="${Y(0).toFixed(1)}" r="3"/>${texte.join('')}${ring.map(([r,w])=>`<text class="ringtext" x="${X(0).toFixed(1)}" y="${(Y(0)-w+4).toFixed(1)}" text-anchor="middle">${r} km</text>`).join('')}${leiste}<g id="k-an"></g></svg>`;
+ for(const b of $('k-zoom').children)b.disabled=b.dataset.v==='rein'?s>=MAX-.01:!nah;
+ markiere();
+};
+const ortsname=j=>String(j.ort||'').split(/[,(/]/)[0].trim();
+const maleBald=()=>{if(!bild)bild=requestAnimationFrame(()=>{bild=0;male();});};
+/* Zoomt um den Faktor t, der Ort unter (px,py) bleibt dabei stehen. */
+const zoome=(t,px=mass.c,py=mass.c)=>{
+ const s=mass.f*z.k,ox=z.x+(px-mass.c)/s,oy=z.y+(py-mass.c)/s;
+ z.k=Math.min(Math.max(1,MAX/mass.f),Math.max(1,z.k*t));
+ const n=mass.f*z.k;z.x=ox-(px-mass.c)/n;z.y=oy-(py-mass.c)/n;maleBald();
+};
+const schiebe=(dx,dy)=>{const s=mass.f*z.k;z.x-=dx/s;z.y-=dy/s;maleBald();};
+const markiere=()=>{
+ const p=gewaehlt&&punkte.find(q=>q[2].id===gewaehlt);
+ $('k-an').innerHTML=p?`<circle class="an" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="15"/>`:'';
+};
 const waehle=T=>{
- $('k-an').innerHTML=T.slice(0,1).map(([x,y])=>`<circle class="an" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="13"/>`).join('');
- gewaehlt=T.length?T[0][2].id:'';
- $('k-wahl').innerHTML=T.length?T.map(p=>eintrag(p[2])).join(''):'<p>Tippe auf einen Punkt, dann erscheinen hier die Stellen an diesem Ort.</p>';
+ gewaehlt=T.length?T[0][2].id:'';markiere();
+ $('k-wahl').innerHTML=T.length?T.map(p=>eintrag(p[2])).join(''):'<p>Tippe auf einen Punkt, dann erscheint hier die Stelle. Mit zwei Fingern zoomst du hinein, dann rücken die Punkte auseinander.</p>';
 };
 
 /* ---------- Merkliste und Mehr ---------- */
@@ -265,7 +331,8 @@ const klick=(id,tu)=>$(id).addEventListener('click',e=>{const b=e.target.closest
 klick('f-chance',v=>setze({chance:v}));
 for(const id of ['tog','branchen','felder'])klick('f-'+id,v=>{setze({[id]:st[id].includes(v)?st[id].filter(x=>x!==v):[...st[id],v]});document.querySelector(`#f-${id} [data-v="${v}"]`)?.focus({preventScroll:true});});
 klick('f-radius',v=>setze({radius:+v}));klick('f-mitte',v=>setze({mitte:v}));
-klick('k-radius',v=>{setze({radius:+v});zeichne();});klick('k-mitte',v=>{setze({mitte:v});zeichne();});
+klick('k-radius',v=>{ganz();setze({radius:+v});zeichne();});klick('k-mitte',v=>{ganz();setze({mitte:v});zeichne();});
+klick('k-zoom',v=>{if(v==='ganz'){ganz();maleBald();}else zoome(v==='rein'?2:.5);});
 for(const k of WAHL)$('f-'+k).addEventListener('change',e=>setze({[k]:typeof START[k]==='number'?+e.target.value:e.target.value}));
 $('f-sort').addEventListener('change',e=>setze({sort:e.target.value}));
 $('f-q').addEventListener('input',e=>setze({q:e.target.value}));
@@ -274,13 +341,45 @@ $('b-zu').addEventListener('click',zurueck);
 $('leer-weg').addEventListener('click',()=>setze({...START}));
 $('weiter').addEventListener('click',()=>{menge+=SEITE;zeige();});
 $('p-begriff').addEventListener('change',e=>{st.begriff=e.target.value;zeigeMehr();merk('jobradar-app-filter-v1',st);});
+const stelleIn=e=>{const r=$('karte').getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+let gezogen=false;
 $('karte').addEventListener('click',e=>{
- const r=$('karte').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
- const T=punkte.map(p=>[Math.hypot(p[0]-x,p[1]-y),p]).filter(t=>t[0]<24).sort((a,b)=>a[0]-b[0]);
+ if(gezogen){gezogen=false;return;}
+ const [x,y]=stelleIn(e),T=punkte.map(p=>[Math.hypot(p[0]-x,p[1]-y),p]).filter(t=>t[0]<24).sort((a,b)=>a[0]-b[0]);
  if(!T.length)return waehle([]);
- const [,[,,j]]=T[0];
- waehle(punkte.filter(p=>p[2].lat===j.lat&&p[2].lon===j.lon).sort((a,b)=>(b[2]===j)-(a[2]===j)).slice(0,12));
+ const j=T[0][1][2];
+ // liegen die Punkte weit genug auseinander, zählt genau der angetippte, sonst alle an diesem Ort
+ waehle(mass.einzeln?[T[0][1]]:punkte.filter(p=>p[2].lat===j.lat&&p[2].lon===j.lon).sort((a,b)=>(b[2]===j)-(a[2]===j)).slice(0,12));
 });
+/* Finger: zwei zoomen und schieben, einer schiebt nur, wenn schon gezoomt ist. Sonst scrollt er wie gewohnt die Seite. */
+let finger=null;
+const griff=e=>{
+ const T=[...e.touches].slice(0,2).map(stelleIn);
+ finger=T.length?{n:T.length,x:T.reduce((a,p)=>a+p[0],0)/T.length,y:T.reduce((a,p)=>a+p[1],0)/T.length,d:T.length>1?Math.hypot(T[0][0]-T[1][0],T[0][1]-T[1][1]):0}:null;
+};
+$('karte').addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault();griff(e);},{passive:false});
+$('karte').addEventListener('touchmove',e=>{
+ const v=finger;if(!v||v.n<2&&z.k<=1.01)return;
+ if(e.cancelable)e.preventDefault();
+ griff(e);if(finger.n!==v.n)return;
+ if(v.d>10&&finger.d>10)zoome(finger.d/v.d,v.x,v.y);
+ schiebe(finger.x-v.x,finger.y-v.y);
+},{passive:false});
+for(const a of ['touchend','touchcancel'])$('karte').addEventListener(a,griff);
+/* Maus: Rad zoomt, Ziehen schiebt */
+$('karte').addEventListener('wheel',e=>{
+ if(e.deltaY>0&&z.k<=1.01)return;
+ e.preventDefault();zoome(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))/300),...stelleIn(e));
+},{passive:false});
+let maus=null;
+$('karte').addEventListener('mousedown',e=>{gezogen=false;if(z.k>1.01&&!e.button){maus=[e.clientX,e.clientY,0];e.preventDefault();}});
+window.addEventListener('mousemove',e=>{
+ if(!maus)return;
+ const dx=e.clientX-maus[0],dy=e.clientY-maus[1];maus=[e.clientX,e.clientY,maus[2]+Math.abs(dx)+Math.abs(dy)];
+ if(maus[2]>4)gezogen=true;
+ schiebe(dx,dy);
+});
+window.addEventListener('mouseup',()=>{maus=null;});
 $('leiste').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.getAttribute('href')==='#'+ansicht){e.preventDefault();window.scrollTo({top:0});}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('blatt').hidden)zurueck();});
 let breite=0;
