@@ -154,7 +154,10 @@ const zeichne=()=>{
  };
  mass.heimat=platz([st.mitte,0,0]);
  mass.staedte=mass.staedte.map(platz);
- mass.orte=Object.entries(je).map(([n,a])=>platz([n,mittel(a.map(q=>q[0])),mittel(a.map(q=>q[1]))])).sort((a,b)=>b.von-a.von);
+ const mit=Object.entries(je).map(([n,a])=>platz([n,mittel(a.map(q=>q[0])),mittel(a.map(q=>q[1]))])).sort((a,b)=>b.von-a.von);
+ // dazu Orte ohne Stelle, größere zuerst: nur zur Orientierung
+ const da=new Set([...fest,...mit.map(o=>o.n)]);
+ mass.orte=[...mit,...(D.orte||[]).filter(o=>!da.has(o[0])).map(([n,la,lo])=>{const [x,y]=lage(la,lo);return {n,x,y,von:0,leer:true};}).filter(o=>Math.hypot(o.x,o.y)<=st.radius*1.1)];
  male();
  waehle(punkte.filter(p=>p[2].id===gewaehlt));
 };
@@ -167,22 +170,24 @@ const male=()=>{
  if(!mass.W)return;
  grenzen();
  const {W,c,R,f}=mass,s=f*z.k,nah=z.k>1.01,X=x=>c+(x-z.x)*s,Y=y=>c+(y-z.y)*s;
- const weite=Math.min(1,Math.max(0,Math.log(s/3)/Math.log(MAX/3))),gross=Math.max(weite,Math.min(.35,Math.log2(z.k)/8)),abstand=4.2+12.8*weite;
+ const weite=Math.min(1,Math.max(0,Math.log(s/3)/Math.log(MAX/3))),gross=Math.max(weite,Math.min(.6,Math.log2(z.k)/5)),abstand=4.2+13.8*Math.max(weite,nah?gross*.7:0);
  mass.einzeln=abstand>=11;
  const sicht=(x,y,r=30)=>x>-r&&x<W+r&&y>-r&&y<W+r;
  const ringe=RADIEN.filter(r=>r<=st.radius).sort((a,b)=>b-a).reduce((L,r)=>!L.length||(L[L.length-1]-r)*s>30&&r*s>30?[...L,r]:L,[]);
  const belegt=[],texte=[],genannt=new Set();
- const schrift=(n,x,y,fett,rand)=>{
+ const schrift=(n,x,y,fett,rand,leer)=>{
   const b=n.length*7.6+8;
   const m=[x-b/2,y-rand-18],k=[m[0],m[1],m[0]+b,m[1]+18];
-  if(genannt.has(n)||k[0]<2||k[2]>W-2||k[1]<2||k[3]>W-2||belegt.some(o=>k[0]<o[2]&&k[2]>o[0]&&k[1]<o[3]&&k[3]>o[1]))return;
-  belegt.push(k);genannt.add(n);texte.push(`<text x="${(m[0]+b/2).toFixed(1)}" y="${(m[1]+13.5).toFixed(1)}" text-anchor="middle"${fett?' font-weight="700"':''}>${esc(n)}</text>`);
+  const gleich=n.toLowerCase().replace(/[äöüß]/g,x=>({ä:'ae',ö:'oe',ü:'ue',ß:'ss'})[x]);
+  if(genannt.has(gleich)||k[0]<2||k[2]>W-2||k[1]<2||k[3]>W-2||belegt.some(o=>k[0]<o[2]&&k[2]>o[0]&&k[1]<o[3]&&k[3]>o[1]))return;
+  belegt.push(k);genannt.add(gleich);texte.push(`<text x="${(m[0]+b/2).toFixed(1)}" y="${(m[1]+13.5).toFixed(1)}" text-anchor="middle"${fett?' font-weight="700"':leer?' class="leerort"':''}>${esc(n)}</text>`);
+  if(leer)texte.push(`<circle class="ortspunkt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2"/>`);
  };
  if(!nah)belegt.push([c-40,c-20,c+40,c+22]);
  for(const r of ringe)belegt.push([X(0)-30,Y(0)-r*s-8,X(0)+30,Y(0)-r*s+8]);
- const ueber=p=>p.von?9+5*gross+abstand*Math.sqrt(p.von-1):8;
- const name=(p,fett)=>{const x=X(p.x),y=Y(p.y);if(nah?sicht(x,y,0):Math.hypot(x-c,y-c)<R*.93)schrift(p.n,x,y,fett,ueber(p));};
- if(nah)name(mass.heimat,true);else{texte.push(`<text x="${c}" y="${c+40}" text-anchor="middle" font-weight="700">${esc(st.mitte)}</text>`);belegt.push([c-30,c+24,c+30,c+46]);genannt.add(st.mitte);}
+ const ueber=p=>p.leer?1:p.von?9+7*gross+abstand*Math.sqrt(p.von-1):8;
+ const name=(p,fett)=>{const x=X(p.x),y=Y(p.y);if(nah?sicht(x,y,0):Math.hypot(x-c,y-c)<R*.93)schrift(p.n,x,y,fett,ueber(p),p.leer);};
+ if(nah)name(mass.heimat,true);else{texte.push(`<text x="${c}" y="${c+40}" text-anchor="middle" font-weight="700">${esc(st.mitte)}</text>`);belegt.push([c-30,c+24,c+30,c+46]);genannt.add(st.mitte.toLowerCase());}
  punkte=[];
  const sichtbar=[];
  for(const p of alleP){
@@ -192,7 +197,7 @@ const male=()=>{
   if(!sicht(x,y))continue;
   const g=p.j.chance;
   punkte.push([x,y,p.j]);
-  sichtbar.push(`<circle class="p ${esc(g)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(g==='hoch'?7+4*gross:g==='mittel'?5.5+4.5*gross:3+6*gross).toFixed(1)}"/>`);
+  sichtbar.push(`<circle class="p ${esc(g)}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(g==='hoch'?7+7*gross:g==='mittel'?5.5+7*gross:3+8*gross).toFixed(1)}"/>`);
  }
  for(const p of mass.staedte)name(p);
  if(s>=1.5&&nah)for(const p of mass.orte)name(p); // nah genug: auch die kleineren Orte
@@ -219,11 +224,11 @@ const zoome=(t,px=mass.c,py=mass.c)=>{
 const schiebe=(dx,dy)=>{const s=mass.f*z.k;z.x-=dx/s;z.y-=dy/s;maleBald();};
 const markiere=()=>{
  const p=gewaehlt&&punkte.find(q=>q[2].id===gewaehlt);
- $('k-an').innerHTML=p?`<circle class="an" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="15"/>`:'';
+ $('k-an').innerHTML=p?`<circle class="an" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="19"/>`:'';
 };
 const waehle=T=>{
  gewaehlt=T.length?T[0][2].id:'';markiere();
- $('k-wahl').innerHTML=T.length?T.map(p=>eintrag(p[2])).join(''):'<p>Tippe auf einen Punkt, dann erscheint hier die Stelle. Mit zwei Fingern zoomst du hinein, dann rücken die Punkte auseinander.</p>';
+ $('k-wahl').innerHTML=T.length?T.map(p=>eintrag(p[2])).join(''):'<p>Tippe auf einen Punkt, dann erscheint hier die Stelle. Zum Vergrößern zwei Finger auseinanderziehen oder doppelt tippen.</p>';
 };
 
 /* ---------- Merkliste und Mehr ---------- */
@@ -251,7 +256,8 @@ const zeigeMehr=()=>{
  $('n-weg').textContent=weg.length;$('d-weg').hidden=!weg.length;
  $('weg').innerHTML=weg.map(x=>`<p class="weg">${esc(x.titel)}<small>${esc(x.firma)}, nicht mehr online seit ${esc(x.offline_seit)}</small></p>`).join('');
  const jq=Object.values(D.je_quelle||{}).map(Number);
- $('e-stand').textContent=`${D.stand||''}. ${jq.filter(Boolean).length} Quellen, ${jq.reduce((a,b)=>a+b,0).toLocaleString('de-DE')} Anzeigen gesichtet. Neue Daten kommen einmal am Tag von deinem PC.`;
+ $('e-stand').textContent=`${D.stand||''}. ${jq.filter(Boolean).length} Quellen, ${jq.reduce((a,b)=>a+b,0).toLocaleString('de-DE')} Anzeigen gesichtet. ${D.knopf?'Neue Daten kommen jeden Tag von deinem PC, oder wenn du unten eine Suche startest.':'Neue Daten kommen einmal am Tag von deinem PC.'}`;
+ $('e-neu').textContent=D.knopf?'Jetzt neue Stellen suchen':'Jetzt aktualisieren';
 };
 
 /* ---------- Einzelne Stelle ---------- */
@@ -331,8 +337,8 @@ const klick=(id,tu)=>$(id).addEventListener('click',e=>{const b=e.target.closest
 klick('f-chance',v=>setze({chance:v}));
 for(const id of ['tog','branchen','felder'])klick('f-'+id,v=>{setze({[id]:st[id].includes(v)?st[id].filter(x=>x!==v):[...st[id],v]});document.querySelector(`#f-${id} [data-v="${v}"]`)?.focus({preventScroll:true});});
 klick('f-radius',v=>setze({radius:+v}));klick('f-mitte',v=>setze({mitte:v}));
-klick('k-radius',v=>{ganz();setze({radius:+v});zeichne();});klick('k-mitte',v=>{ganz();setze({mitte:v});zeichne();});
-klick('k-zoom',v=>{if(v==='ganz'){ganz();maleBald();}else zoome(v==='rein'?2:.5);});
+klick('k-radius',v=>{halt();ganz();setze({radius:+v});zeichne();});klick('k-mitte',v=>{halt();ganz();setze({mitte:v});zeichne();});
+klick('k-zoom',v=>{halt();if(v==='ganz'){ganz();maleBald();}else gleite(v==='rein'?2:.5);});
 for(const k of WAHL)$('f-'+k).addEventListener('change',e=>setze({[k]:typeof START[k]==='number'?+e.target.value:e.target.value}));
 $('f-sort').addEventListener('change',e=>setze({sort:e.target.value}));
 $('f-q').addEventListener('input',e=>setze({q:e.target.value}));
@@ -351,21 +357,48 @@ $('karte').addEventListener('click',e=>{
  // liegen die Punkte weit genug auseinander, zählt genau der angetippte, sonst alle an diesem Ort
  waehle(mass.einzeln?[T[0][1]]:punkte.filter(p=>p[2].lat===j.lat&&p[2].lon===j.lon).sort((a,b)=>(b[2]===j)-(a[2]===j)).slice(0,12));
 });
-/* Finger: zwei zoomen und schieben, einer schiebt nur, wenn schon gezoomt ist. Sonst scrollt er wie gewohnt die Seite. */
-let finger=null;
+/* Doppelt tippen zoomt an diese Stelle heran */
+let tipp=[0,0,0];
+$('karte').addEventListener('click',e=>{
+ const [x,y]=stelleIn(e),t=performance.now();
+ if(t-tipp[0]<320&&Math.hypot(x-tipp[1],y-tipp[2])<30){gleite(2.4,x,y);tipp=[0,0,0];}else tipp=[t,x,y];
+});
+const ruhig=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lauf=0;
+const halt=()=>{cancelAnimationFrame(lauf);lauf=0;};
+/* Zoomt weich statt in einem Sprung */
+const gleite=(ziel,x=mass.c,y=mass.c)=>{
+ halt();if(ruhig)return zoome(ziel,x,y);
+ const t0=performance.now();let war=1;
+ const tu=t=>{const p=Math.min(1,Math.max(0,(t-t0)/220)),n=Math.pow(ziel,1-(1-p)**3);zoome(n/war,x,y);war=n;lauf=p<1?requestAnimationFrame(tu):0;};
+ lauf=requestAnimationFrame(tu);
+};
+/* Finger: zwei zoomen und schieben, einer schiebt, sobald gezoomt ist. Sonst scrollt er wie gewohnt die Seite.
+   Wichtig: Das svg nimmt keine Finger an (pointer-events im CSS). Es wird beim Zoomen ständig ersetzt, und eine Geste endet, wenn ihr Element verschwindet. */
+let finger=null,tempo=[0,0,0];
 const griff=e=>{
  const T=[...e.touches].slice(0,2).map(stelleIn);
  finger=T.length?{n:T.length,x:T.reduce((a,p)=>a+p[0],0)/T.length,y:T.reduce((a,p)=>a+p[1],0)/T.length,d:T.length>1?Math.hypot(T[0][0]-T[1][0],T[0][1]-T[1][1]):0}:null;
 };
-$('karte').addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault();griff(e);},{passive:false});
+$('karte').addEventListener('touchstart',e=>{halt();tempo=[0,0,0];if(e.touches.length>1&&e.cancelable)e.preventDefault();griff(e);},{passive:false});
 $('karte').addEventListener('touchmove',e=>{
  const v=finger;if(!v||v.n<2&&z.k<=1.01)return;
  if(e.cancelable)e.preventDefault();
- griff(e);if(finger.n!==v.n)return;
+ griff(e);if(!finger||finger.n!==v.n)return;
  if(v.d>10&&finger.d>10)zoome(finger.d/v.d,v.x,v.y);
- schiebe(finger.x-v.x,finger.y-v.y);
+ const dx=finger.x-v.x,dy=finger.y-v.y,t=performance.now(),dt=Math.max(1,t-tempo[2]);
+ schiebe(dx,dy);
+ tempo=v.n===1&&dt<80?[tempo[0]*.6+dx/dt*.4,tempo[1]*.6+dy/dt*.4,t]:[0,0,t];
 },{passive:false});
-for(const a of ['touchend','touchcancel'])$('karte').addEventListener(a,griff);
+$('karte').addEventListener('touchcancel',griff);
+$('karte').addEventListener('touchend',e=>{
+ griff(e);
+ // loslassen mit Schwung: die Karte läuft kurz nach
+ let [vx,vy,t]=tempo;if(finger||ruhig||performance.now()-t>60||Math.hypot(vx,vy)<.15)return;
+ let vor=performance.now();
+ const tu=n=>{const d=Math.min(40,Math.max(0,n-vor));vor=n;schiebe(vx*d,vy*d);const b=Math.pow(.995,d);vx*=b;vy*=b;lauf=Math.hypot(vx,vy)>.03?requestAnimationFrame(tu):0;};
+ lauf=requestAnimationFrame(tu);
+});
 /* Maus: Rad zoomt, Ziehen schiebt */
 $('karte').addEventListener('wheel',e=>{
  if(e.deltaY>0&&z.k<=1.01)return;
@@ -388,7 +421,7 @@ new ResizeObserver(()=>{const b=$('karte').clientWidth;if(b&&b!==breite){breite=
 /* ---------- Start ---------- */
 let paketJetzt=null;
 const zeigeNur=id=>{for(const x of ['sperre','hinweis','app'])$(x).hidden=x!==id;};
-const los=d=>{uebernehmen(d);zeigeNur('app');if(ansicht)({stellen:zeige,karte:zeichne,gemerkt:zeigeGemerkt,mehr:zeigeMehr})[ansicht]();wege();};
+const los=d=>{const erst=!jobs.length;uebernehmen(d);zeigeNur('app');if(erst)setTimeout(verfolge,0);if(ansicht)({stellen:zeige,karte:zeichne,gemerkt:zeigeGemerkt,mehr:zeigeMehr})[ansicht]();wege();};
 const problem=t=>{$('h-text').textContent=t;$('h-neu').hidden=false;zeigeNur('hinweis');};
 const start=async()=>{
  $('h-neu').hidden=true;$('h-text').textContent='Stellen werden geladen …';
@@ -421,8 +454,45 @@ const auffrischen=async laut=>{
   if(laut)$('e-text').textContent=p.alt?'Keine Verbindung, es bleibt beim letzten Stand.':d.stand!==alt?'Neue Daten geladen.':'Du hast schon den neuesten Stand.';
  }catch(e){if(laut)$('e-text').textContent='Hat nicht geklappt. Prüfe deine Internetverbindung.';}
 };
-$('e-neu').addEventListener('click',()=>{$('e-text').textContent='Wird geladen …';auffrischen(true);});
+/* Knopf „Jetzt neue Stellen suchen“: Die App hinterlegt den Wunsch bei GitHub, der PC schaut alle paar Minuten nach und sucht dann. */
+const merker=async neu=>{
+ const k=D.knopf,r=await fetch(`https://api.github.com/repos/${k.repo}/issues/${k.nr}`,{cache:'no-store',method:neu?'PATCH':'GET',signal:AbortSignal.timeout(20000),
+  headers:{Authorization:'Bearer '+k.token,Accept:'application/vnd.github+json',...(neu?{'Content-Type':'application/json'}:{})},body:neu?JSON.stringify({body:JSON.stringify(neu)}):undefined});
+ if(!r.ok)throw Object.assign(new Error('GitHub '+r.status),{status:r.status});
+ return JSON.parse((await r.json()).body||'{}');
+};
+const uhr=x=>new Date(x).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}),alt=x=>(Date.now()-new Date(x))/6e4;
+let wunsch=lies('jobradar-wunsch-v1',''),takt=0;
+const sage=(t,fertig)=>{$('e-text').textContent=t;$('e-neu').disabled=!fertig;if(fertig){wunsch='';merk('jobradar-wunsch-v1','');}};
+const netz=x=>x.status===401||x.status===403||x.status===404?'Der Zugang zum PC ist abgelaufen oder ungültig. Bitte am PC „einrichten-knopf“ neu ausführen.':'Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.';
+const verfolge=async()=>{
+ clearTimeout(takt);if(!wunsch||!D.knopf)return;
+ try{
+  const b=await merker();
+  if(b.erledigt!==wunsch&&b.wunsch!==wunsch)return sage('Der Auftrag wurde ersetzt. Tippe noch einmal, wenn du suchen willst.',true);
+  if(b.erledigt===wunsch){
+   if(b.stand==='fehler')return sage('Die Suche am PC hat nicht geklappt. Versuche es später noch einmal.',true);
+   if(D.stand!==b.daten)await auffrischen(false);
+   if(D.stand===b.daten)return sage('Fertig, die neuen Daten sind da.',true);
+   if(alt(b.seit)>15)return sage('Die Suche ist fertig, die neuen Daten kommen beim nächsten Öffnen der App.',true);
+   sage('Die Suche ist fertig, die neuen Daten werden geladen …');
+  }else if(b.stand==='läuft')sage(alt(b.seit)>45?'Die Suche dauert ungewöhnlich lange. Schau am PC nach, ob er noch läuft.':`Dein PC sucht seit ${uhr(b.seit)} Uhr. Das dauert etwa 10 Minuten, du kannst die App so lange schließen.`,alt(b.seit)>45);
+  else sage(alt(wunsch)>8?'Dein PC hat sich noch nicht gemeldet. Ist er aus oder im Ruhezustand, sucht er, sobald er wieder läuft.':`Auftrag um ${uhr(wunsch)} Uhr gesendet. Dein PC schaut alle paar Minuten nach.`);
+ }catch(x){if(x.status)return sage(netz(x),true);$('e-text').textContent='Gerade keine Verbindung, ich versuche es gleich wieder.';}
+ if(wunsch)takt=setTimeout(()=>{if(!document.hidden)verfolge();},15000);
+};
+$('e-neu').addEventListener('click',async()=>{
+ if(!D.knopf){$('e-text').textContent='Wird geladen …';return auffrischen(true);}
+ sage('Auftrag wird gesendet …');
+ try{
+  const b=await merker();
+  if(b.wunsch&&b.wunsch!==b.erledigt&&alt(b.wunsch)<720)wunsch=b.wunsch;
+  else{wunsch=new Date().toISOString();await merker({...b,wunsch,stand:'wartet'});}
+  merk('jobradar-wunsch-v1',wunsch);verfolge();
+ }catch(x){sage(netz(x),true);}
+});
 $('e-sperren').addEventListener('click',async()=>{await schluesselWeg();history.replaceState({n:0},'','#stellen');location.reload();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wunsch&&jobs.length)verfolge();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&jobs.length&&$('blatt').hidden&&Date.now()-geholt>30*60e3)auffrischen(false);});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 start();
