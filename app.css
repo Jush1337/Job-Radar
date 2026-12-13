@@ -40,6 +40,7 @@ button{cursor:pointer}
 .eintrag .geld.vergleich{font-weight:400;color:var(--mute)}
 .eintrag .satz{margin-top:7px;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .knopf{min-height:46px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;color:var(--green)}
+.knopf:disabled{opacity:.55;cursor:default}
 .knopf.mitte{display:block;margin:12px auto}
 .leer{text-align:center;padding:40px 24px;color:var(--mute);display:grid;gap:14px;justify-items:center}
 #leiste{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--unten)}
@@ -52,8 +53,15 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-
 .gruen>*{max-width:760px;margin-inline:auto}
 .befund{padding:4px 16px 8px;font-size:17px;font-weight:600}
 .karte{position:relative;width:calc(100% - 16px);max-width:520px!important;aspect-ratio:1}
-.karte svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:none;touch-action:pan-y}
-.karte.nah svg{overflow:hidden;border-radius:14px;background:rgba(255,255,255,.04);cursor:grab}
+.karte svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;stroke:none;pointer-events:none}
+.karte.nah svg{overflow:hidden;border-radius:14px;background:rgba(255,255,255,.04)}
+.karte{touch-action:pan-y}
+.karte.nah{touch-action:none;cursor:grab}
+.karte.nah .p.auto,.karte.nah .p.gering{fill:#b4c9a8;stroke:var(--head);stroke-width:1.5}
+.karte.nah .p.hoch{stroke:var(--head);stroke-width:1.5}
+.karte.nah .p.mittel{stroke-width:3.5}
+.karte .leerort{font-size:12px;fill:rgba(255,255,255,.72)}
+.karte .ortspunkt{fill:rgba(255,255,255,.72)}
 .karte text{font-size:13px;font-weight:500;fill:rgba(255,255,255,.9);paint-order:stroke;stroke:var(--head);stroke-width:4px}
 .karte .ringtext{fill:rgba(255,255,255,.7)}
 .karte .ring{fill:rgba(255,255,255,.035);stroke:rgba(255,255,255,.26);stroke-width:1}
