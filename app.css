@@ -43,7 +43,7 @@ button{cursor:pointer}
 .knopf:disabled{opacity:.55;cursor:default}
 .knopf.mitte{display:block;margin:12px auto}
 .leer{text-align:center;padding:40px 24px;color:var(--mute);display:grid;gap:14px;justify-items:center}
-#leiste{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--unten)}
+#leiste{position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:var(--unten)}
 #leiste a{display:grid;justify-items:center;gap:3px;padding:9px 0 8px;min-height:60px;font-size:13px;line-height:1.2;color:var(--mute);text-decoration:none}
 #leiste a[aria-current]{color:var(--green);font-weight:700}
 svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round}
@@ -80,6 +80,26 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-
 .legende i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
 .l-hoch{background:var(--lime)}.l-mittel{box-shadow:inset 0 0 0 2px var(--lime)}.l-auto{background:rgba(230,245,200,.5)}
 .gruen .eintrag{color:var(--ink);border-color:transparent}
+/* Firmen */
+.firmenfilter{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px 0}
+.firmenfilter label{font-size:14px;font-weight:600;display:grid;gap:4px}
+.firmenfilter select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-weight:400;font-size:15px}
+.erklaerung{padding:0 16px 4px;font-size:15px;color:var(--mute)}
+.firma{background:var(--card);border:1px solid var(--line)!important;border-radius:12px}
+.firma>summary{display:grid;gap:3px;padding:14px;min-height:0;font-weight:400}
+.firma>summary::before{content:none!important}
+.firma>summary b{font-size:17px;line-height:1.3;margin-top:6px;overflow-wrap:anywhere}
+.firma>summary .pille{color:var(--ink);font-weight:600}
+.firma>summary .pille.hoch{color:var(--on-green)}.firma>summary .pille.mittel{color:var(--green)}.firma>summary .pille.neu{color:#00463c}
+.firma .grau{font-size:15px;color:var(--mute)}
+.firma>summary .was{color:var(--ink);margin-top:3px}
+.firmatext{padding:0 14px 14px;border-top:1px solid var(--line)}
+.firmatext h4{font-size:15px;margin:14px 0 2px}
+.firmatext>p.grau{margin-top:12px}
+.offen{display:block;padding:10px 12px;margin-top:6px;border:1px solid var(--line);border-radius:10px;font-weight:600;text-decoration:none;color:var(--ink)}
+.offen small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.firmaknoepfe{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.firmaknoepfe .knopf{min-height:50px;padding:0 10px}
 /* Blatt: Stelle und Filter */
 .blatt{position:fixed;inset:0;z-index:10;background:var(--bg);display:flex;flex-direction:column}
 .blatt>header{display:flex;align-items:center;gap:4px;background:var(--head);color:#fff;padding:env(safe-area-inset-top,0px) 8px 0;min-height:calc(56px + env(safe-area-inset-top,0px))}
