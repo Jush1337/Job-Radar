@@ -33,6 +33,8 @@ button{cursor:pointer}
 .pille{font-size:13px;line-height:1;font-weight:600;padding:6px 9px;border-radius:14px;white-space:nowrap;background:var(--soft)}
 .pille.hoch{background:var(--green);color:var(--on-green)}
 .pille.mittel{background:none;box-shadow:inset 0 0 0 1.5px var(--green);color:var(--green)}
+.pille.ja{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--green)}
+.pille.offen{color:var(--coral-ink)}
 .pille.neu{background:var(--lime);color:#00463c}
 .eintrag h3{font-size:17px;line-height:1.3;margin:9px 0 3px;overflow-wrap:anywhere}
 .eintrag p{font-size:15px;color:var(--mute);overflow-wrap:anywhere}
@@ -85,14 +87,14 @@ svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-
 .firmenfilter label{font-size:14px;font-weight:600;display:grid;gap:4px}
 .firmenfilter select{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 8px;font-weight:400;font-size:15px}
 .erklaerung{padding:0 16px 4px;font-size:15px;color:var(--mute)}
-.firma{background:var(--card);border:1px solid var(--line)!important;border-radius:12px}
-.firma>summary{display:grid;gap:3px;padding:14px;min-height:0;font-weight:400}
-.firma>summary::before{content:none!important}
-.firma>summary b{font-size:17px;line-height:1.3;margin-top:6px;overflow-wrap:anywhere}
-.firma>summary .pille{color:var(--ink);font-weight:600}
-.firma>summary .pille.hoch{color:var(--on-green)}.firma>summary .pille.mittel{color:var(--green)}.firma>summary .pille.neu{color:#00463c}
-.firma .grau{font-size:15px;color:var(--mute)}
-.firma>summary .was{color:var(--ink);margin-top:3px}
+details.firma{background:var(--card);border:1px solid var(--line)!important;border-radius:12px}
+details.firma>summary{display:grid;gap:3px;padding:14px;min-height:0;font-weight:400}
+details.firma>summary::before{content:none!important}
+details.firma>summary b{font-size:17px;line-height:1.3;margin-top:6px;overflow-wrap:anywhere}
+details.firma>summary .pille{color:var(--ink);font-weight:600}
+details.firma>summary .pille.hoch{color:var(--on-green)}details.firma>summary .pille.mittel{color:var(--green)}details.firma>summary .pille.neu{color:#00463c}
+details.firma .grau{font-size:15px;color:var(--mute)}
+details.firma>summary .was{color:var(--ink);margin-top:3px}
 .firmatext{padding:0 14px 14px;border-top:1px solid var(--line)}
 .firmatext h4{font-size:15px;margin:14px 0 2px}
 .firmatext>p.grau{margin-top:12px}
