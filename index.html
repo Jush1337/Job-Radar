@@ -54,6 +54,20 @@
    <div id="k-wahl" class="liste" aria-live="polite"></div>
   </section>
 
+  <section id="v-firmen" class="ansicht" hidden>
+   <header class="kopf">
+    <div class="titel"><h1>Firmen</h1><p class="stand"></p></div>
+    <div class="suche"><input id="i-q" type="search" placeholder="Firma, Ort oder Aufgabe" aria-label="Firmen durchsuchen" enterkeyhint="search"></div>
+    <div class="reihe" id="i-mitte" role="group" aria-label="Mittelpunkt"></div>
+    <div class="reihe" id="i-radius" role="group" aria-label="Umkreis"></div>
+   </header>
+   <div class="firmenfilter"><label>Bereich<select id="i-bereich"></select></label><label>Zeige<select id="i-nur"></select></label></div>
+   <div class="unterkopf"><p id="i-treffer" aria-live="polite"></p></div>
+   <p class="erklaerung">Hier lohnt sich eine Initiativbewerbung. Claude hat die Firmen nach deinem Abschluss, deinen Modulen und deiner Praxis ausgewählt.</p>
+   <div class="liste" id="i-liste"></div>
+   <div class="leer" id="i-leer" hidden><p>Keine Firma passt zu dieser Auswahl.</p><button type="button" class="knopf" id="i-weg">Alle bis 150 km zeigen</button></div>
+  </section>
+
   <section id="v-gemerkt" class="ansicht" hidden>
    <header class="kopf"><div class="titel"><h1>Gemerkt</h1><p class="stand"></p></div></header>
    <div class="liste" id="m-liste"></div>
@@ -85,6 +99,7 @@
  <nav id="leiste" aria-label="Hauptbereiche">
   <a href="#stellen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/></svg>Stellen</a>
   <a href="#karte"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/></svg>Karte</a>
+  <a href="#firmen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V6l8-3v17M12 9h8v11M3 20h18M7.5 9v0M7.5 13v0M16 13v0M16 16.500v0"/></svg>Firmen</a>
   <a href="#gemerkt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16l-5-4-5 4z"/></svg>Gemerkt</a>
   <a href="#mehr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mehr</a>
  </nav>
