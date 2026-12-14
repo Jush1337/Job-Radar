@@ -10,7 +10,7 @@ const ABS={studium:'Studium verlangt',beides:'Studium oder Ausbildung',ausbildun
 const STAEDTE=[['Berlin',52.52,13.4],['Hamburg',53.55,10],['München',48.14,11.58],['Köln',50.94,6.96],['Frankfurt',50.11,8.68],['Stuttgart',48.78,9.18],['Leipzig',51.34,12.37],['Hannover',52.37,9.73],['Nürnberg',49.45,11.08],['Dresden',51.05,13.74],['Bremen',53.08,8.8],['Erfurt',50.985,11.03],['Dortmund',51.51,7.47],['Kassel',51.31,9.5],['Rostock',54.09,12.1],['Freiburg',47.99,7.85],['Saarbrücken',49.23,7],['Kiel',54.32,10.13],['Passau',48.57,13.43],['Magdeburg',52.12,11.63],['Regensburg',49.01,12.1],['Würzburg',49.79,9.95],['Mannheim',49.49,8.47],['Münster',51.96,7.63],['Augsburg',48.37,10.9],['Cottbus',51.76,14.33],['Schwerin',53.63,11.41],['Halle',51.48,11.97],['Chemnitz',50.83,12.92],['Göttingen',51.53,9.93],['Braunschweig',52.27,10.52],['Koblenz',50.36,7.59],['Ulm',48.4,9.99],['Bamberg',49.9,10.9],['Weimar',50.98,11.33],['Gera',50.88,12.08],['Zwickau',50.72,12.49],['Suhl',50.61,10.69],['Eisenach',50.98,10.32],['Saalfeld',50.65,11.36]];
 const BEGRIFFE=['Umwelttechnik','Photovoltaik','Erneuerbare Energien','Projektingenieur','Energieberater','Technischer Vertrieb','Trainee'];
 const TAGE=x=>Math.floor((Date.now()-new Date(x+'T00:00'))/864e5);
-const TOG={neu:['Neu',j=>j.neu],geh:['Mit Gehaltsangabe',j=>j.geh&&j.geh.art!=='atlas'],quer:['Quereinstieg möglich',j=>j.quer],einst:['Für Einsteiger',j=>j.einsteiger||j.trainee],ohneerf:['Ohne mehrjährige Erfahrung',j=>!j.erfahrung&&!((j.jahre||0)>2)],home:['Homeoffice',j=>j.homeoffice],reise:['Ohne Reisetätigkeit',j=>!j.reise],wagen:['Firmenwagen',j=>j.wagen],direkt:['Ohne Personalvermittler',j=>!j.vermittler],trainee:['Trainee-Programme',j=>j.trainee]};
+const TOG={neu:['Neu',j=>j.neu],firma:['Auf Firmenseite bestätigt',j=>j.fw==='ja'],geh:['Mit Gehaltsangabe',j=>j.geh&&j.geh.art!=='atlas'],quer:['Quereinstieg möglich',j=>j.quer],einst:['Für Einsteiger',j=>j.einsteiger||j.trainee],ohneerf:['Ohne mehrjährige Erfahrung',j=>!j.erfahrung&&!((j.jahre||0)>2)],home:['Homeoffice',j=>j.homeoffice],reise:['Ohne Reisetätigkeit',j=>!j.reise],wagen:['Firmenwagen',j=>j.wagen],direkt:['Ohne Personalvermittler',j=>!j.vermittler],trainee:['Trainee-Programme',j=>j.trainee]};
 const START={chance:'alle',quelle:'',felder:[],branchen:[],tog:[],gehalt:0,abschluss:'',zeit:'',vertrag:'',alter:0,q:''};
 const WAHL=['gehalt','abschluss','zeit','vertrag','alter','quelle'];
 const SEITE=30;
@@ -78,13 +78,21 @@ const uebernehmen=d=>{
 /* ---------- Bausteine ---------- */
 const ort=j=>`${j.ort||'Ort nicht genannt'}${km(j)<9999?`, ${km(j)} km`:''}`;
 const geld=j=>!j.geh?'':j.geh.art==='atlas'?`<p class="geld vergleich">Üblich im Beruf: ${esc(j.geh.text)}</p>`:`<p class="geld">${esc(j.geh.text)}</p>`;
+const FW={ja:'Firma bestätigt',offen:'Bei Firma nicht gefunden'};
+const firmenstand=j=>{
+ if(!j.fw)return '';
+ const monate=j.online_iso?Math.floor(TAGE(j.online_iso)/30):0,link=web(j.fw_url)?` <a href="${web(j.fw_url)}" target="_blank" rel="noopener noreferrer">Stellenliste der Firma</a>`:'';
+ const t={ja:`Am ${esc(j.fw_am)} stand die Stelle auch auf der Seite der Firma.`,offen:`Auf der Seite der Firma war sie am ${esc(j.fw_am)} nicht zu finden. Vielleicht ist sie schon vergeben: vorher dort nachsehen oder anrufen.${j.fw_nah?` Ähnlich heißt dort: „${esc(j.fw_nah)}“.`:''}`,
+  unklar:`Ob die Firma sie selbst noch ausschreibt, ließ sich nicht automatisch prüfen.${monate>=3?` Die Anzeige ist schon ${monate} Monate online, also vorher anrufen.`:''}`}[j.fw];
+ return `<h4>Noch zu haben?</h4><p>${t}${link}</p>`;
+};
 const eintrag=j=>{
  const g=gemerkt[j.id],da=jobs.some(x=>x.id===j.id),satz=j.kurz||j.fazit||(j.aufg||[])[0];
- return `<a class="eintrag" href="#job-${encodeURIComponent(j.id)}"><div class="marken"><span class="pille ${esc(j.chance)}">${CH[j.chance]||''}</span>${j.neu&&!D.erster&&da?'<span class="pille neu">Neu</span>':''}${g?`<span class="pille">${g.beworben?'Beworben':'Gemerkt'}</span>`:''}${j.beworben&&!(g&&g.beworben)?`<span class="pille">${esc(j.beworben)}</span>`:''}${da?'':'<span class="pille">Nicht mehr online</span>'}</div><h3>${esc(j.titel)}</h3><p>${esc(j.firma||'Firma nicht genannt')}</p><p>${esc(ort(j))}</p>${geld(j)}${satz?`<p class="satz">${esc(satz)}</p>`:''}</a>`;
+ return `<a class="eintrag" href="#job-${encodeURIComponent(j.id)}"><div class="marken"><span class="pille ${esc(j.chance)}">${CH[j.chance]||''}</span>${j.neu&&!D.erster&&da?'<span class="pille neu">Neu</span>':''}${g?`<span class="pille">${g.beworben?'Beworben':'Gemerkt'}</span>`:''}${j.beworben&&!(g&&g.beworben)?`<span class="pille">${esc(j.beworben)}</span>`:''}${da&&FW[j.fw]?`<span class="pille ${j.fw}">${FW[j.fw]}</span>`:''}${da?'':'<span class="pille">Nicht mehr online</span>'}</div><h3>${esc(j.titel)}</h3><p>${esc(j.firma||'Firma nicht genannt')}</p><p>${esc(ort(j))}</p>${geld(j)}${satz?`<p class="satz">${esc(satz)}</p>`:''}</a>`;
 };
 const knopf=(v,t,an,n)=>`<button type="button" data-v="${esc(v)}" aria-pressed="${an}">${esc(t)}${n===undefined?'':` <small>${n}</small>`}</button>`;
 const mitte=j=>j.geh?(j.geh.mitte||(j.geh.von+j.geh.bis)/2):0;
-const SORT={chance:(a,b)=>RANG[a.chance]-RANG[b.chance]||b.punkte-a.punkte,neu:(a,b)=>String(b.online_iso||'').localeCompare(String(a.online_iso||''))||RANG[a.chance]-RANG[b.chance],km:(a,b)=>km(a)-km(b)||RANG[a.chance]-RANG[b.chance],geh:(a,b)=>((b.geh&&b.geh.art!=='atlas')-(a.geh&&a.geh.art!=='atlas'))||mitte(b)-mitte(a)};
+const SORT={chance:(a,b)=>RANG[a.chance]-RANG[b.chance]||(a.fw==='offen')-(b.fw==='offen')||b.punkte-a.punkte,neu:(a,b)=>String(b.online_iso||'').localeCompare(String(a.online_iso||''))||RANG[a.chance]-RANG[b.chance],km:(a,b)=>km(a)-km(b)||RANG[a.chance]-RANG[b.chance],geh:(a,b)=>((b.geh&&b.geh.art!=='atlas')-(a.geh&&a.geh.art!=='atlas'))||mitte(b)-mitte(a)};
 
 /* ---------- Liste und Filter ---------- */
 const pruefer=()=>{
@@ -254,7 +262,7 @@ const zeigeMehr=()=>{
  const g=jobs.filter(j=>j.chance==='gering'&&km(j)<=st.radius).sort((a,b)=>b.punkte-a.punkte),weg=D.weg||[];
  $('n-gering').textContent=g.length;$('d-gering').hidden=!g.length;$('gering').innerHTML=g.map(eintrag).join('');
  $('n-weg').textContent=weg.length;$('d-weg').hidden=!weg.length;
- $('weg').innerHTML=weg.map(x=>`<p class="weg">${esc(x.titel)}<small>${esc(x.firma)}, nicht mehr online seit ${esc(x.offline_seit)}</small></p>`).join('');
+ $('weg').innerHTML=weg.map(x=>`<p class="weg">${esc(x.titel)}<small>${esc(x.firma)}, ${x.grund?esc(x.grund):`nicht mehr online seit ${esc(x.offline_seit)}`}</small></p>`).join('');
  const jq=Object.values(D.je_quelle||{}).map(Number);
  $('e-stand').textContent=`${D.stand||''}. ${jq.filter(Boolean).length} Quellen, ${jq.reduce((a,b)=>a+b,0).toLocaleString('de-DE')} Anzeigen gesichtet. ${D.knopf?'Neue Daten kommen jeden Tag von deinem PC, oder wenn du unten eine Suche startest.':'Neue Daten kommen einmal am Tag von deinem PC.'}`;
  $('e-neu').textContent=D.knopf?'Jetzt neue Stellen suchen':'Jetzt aktualisieren';
@@ -317,7 +325,7 @@ const stelle=j=>{
  return `<article class="stelle"><div class="marken"><span class="pille ${esc(j.chance)}">${CH[j.chance]||''}</span>${j.neu&&!D.erster&&da?'<span class="pille neu">Neu</span>':''}${da?'':'<span class="pille">Nicht mehr online</span>'}</div>
  <h3 class="gross">${esc(j.titel)}</h3><p class="firma">${esc(j.firma||'Firma nicht genannt')}</p><p class="grau">${esc(j.ort||'Ort nicht genannt')}${weit?`, ${esc(weit)}`:''}</p>${j.orte?`<p class="grau">Auch in ${esc(j.orte.join(', '))}</p>`:''}
  ${gehalt(j)}${flags.length?`<div class="merkmale">${flags.map(([t,k])=>`<span class="${k||''}">${esc(t)}</span>`).join('')}</div>`:''}
- ${j.kurz?`<p class="absatz">${esc(j.kurz)}</p>`:''}${nennt('Was du dort machst',j.aufg)}${nennt('Was verlangt wird',j.anf)}
+ ${firmenstand(j)}${j.kurz?`<p class="absatz">${esc(j.kurz)}</p>`:''}${nennt('Was du dort machst',j.aufg)}${nennt('Was verlangt wird',j.anf)}
  ${j.fazit?`<h4>Einschätzung</h4><p>${esc(j.fazit)}</p>`:''}${punkteListe(auto?'Passt laut Stichwörtern':'Spricht für dich',pro,'pro')}${punkteListe(auto?'Vorsicht':'Lücken',con,'con')}
  ${j.tipp?`<h4>Fürs Anschreiben</h4><p>${esc(j.tipp)}</p>`:''}
  <dl class="fakten">${F.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
