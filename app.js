@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const web=u=>/^https?:\/\//i.test(u||'')?esc(u):'';
-const FELD={ee:'Erneuerbare Energien & PV',netze:'Netze & Versorger',vertrieb:'Vertrieb & Beratung',umwelt:'Umwelttechnik',sonstige:'Sonstige'};
+const FELD={ee:'Erneuerbare Energien & PV',netze:'Netze & Versorger',vertrieb:'Vertrieb & Beratung',waerme:'Wärme & Gebäudeenergie',wasser:'Wasser & Abwasser',abfall:'Recycling & Abfall',boden:'Altlasten & Boden',immission:'Immissionsschutz & Genehmigung',labor:'Umweltanalytik & Labor',anlagen:'Verfahrens- & Anlagentechnik',umwelt:'Umweltmanagement & Nachhaltigkeit',sonstige:'Sonstige'};
 const CH={hoch:'Gute Chance',mittel:'Versuch wert',auto:'Vorauswahl',gering:'Geringe Chance'};
 const RANG={hoch:0,mittel:1,auto:2,gering:3};
 const ABS={studium:'Studium verlangt',beides:'Studium oder Ausbildung',ausbildung:'Ausbildung genügt'};
@@ -260,6 +260,42 @@ const zeigeMehr=()=>{
  $('e-neu').textContent=D.knopf?'Jetzt neue Stellen suchen':'Jetzt aktualisieren';
 };
 
+/* ---------- Firmen für Initiativbewerbungen ---------- */
+const FKM=[25,50,100,150];
+const fLeer={radius:50,bereich:'',q:'',nur:'',sort:'passung'};
+const firmenListe=(F,mitte,gemerkt)=>{
+ const q=F.q.trim().toLowerCase(),weit=f=>(f.km||{})[mitte]??999,alle=(D.firmen||[]).filter(f=>weit(f)<=F.radius);
+ const P={bereich:f=>!F.bereich||f.felder.includes(F.bereich),q:f=>!q||[f.name,f.ort,f.was,f.warum,f.rolle,...f.felder.map(k=>FELD[k])].join(' ').toLowerCase().includes(q),
+  nur:f=>!F.nur||(F.nur==='hoch'?f.passung==='hoch':F.nur==='initiativ'?f.initiativ:F.nur==='offen'?(f.offen||[]).length:!!gemerkt[f.name])};
+ const ohne=x=>alle.filter(f=>Object.keys(P).every(k=>k===x||P[k](f)));
+ const L=ohne('').sort((a,b)=>F.sort==='km'?weit(a)-weit(b):(b.passung==='hoch')-(a.passung==='hoch')||weit(a)-weit(b));
+ const zahl={};ohne('bereich').forEach(f=>f.felder.forEach(k=>zahl[k]=(zahl[k]||0)+1));
+ return {L,zahl,alle,weit};
+};
+let F={...fLeer,...lies('jobradar-firmen-v1',{})},angeschrieben=lies('jobradar-firmen-liste-v1',{}),offeneFirma='';
+if(!FKM.includes(F.radius))F.radius=50;
+if(!angeschrieben||typeof angeschrieben!=='object'||Array.isArray(angeschrieben))angeschrieben={};
+const FNUR=[['','Alle'],['hoch','Passt sehr gut'],['initiativ','Nennt Initiativbewerbung'],['offen','Hat offene Stellen'],['liste','Angeschrieben']];
+const tagText=x=>new Date(x).toLocaleDateString('de-DE');
+const firma=(f,weit)=>{
+ const an=angeschrieben[f.name],offen=(f.offen||[]).map(finde).filter(Boolean),ziel=web(f.karriere)||web(f.web);
+ return `<details class="firma"${f.name===offeneFirma?' open':''} data-f="${esc(f.name)}"><summary><span class="marken"><span class="pille ${f.passung==='hoch'?'hoch':'mittel'}">${f.passung==='hoch'?'Passt sehr gut':'Passt'}</span>${an?`<span class="pille neu">Angeschrieben</span>`:''}${offen.length?`<span class="pille">${anzahl(offen.length,'offene Stelle','offene Stellen')}</span>`:''}</span><b>${esc(f.name)}</b><span class="grau">${esc(f.ort)}, ${weit} km</span><span class="was">${esc(f.was)}</span></summary>
+ <div class="firmatext"><h4>Warum du passt</h4><p>${esc(f.warum)}</p><h4>Dafür könntest du dich anbieten</h4><p>${esc(f.rolle)}</p>${f.hinweis?`<h4>Beachte</h4><p>${esc(f.hinweis)}</p>`:''}<p class="grau">${f.felder.map(k=>esc(FELD[k])).join(', ')}. ${f.initiativ?'Die Webseite nennt Initiativbewerbungen.':'Ob Initiativbewerbungen erwünscht sind, steht nicht auf der geprüften Seite. Am besten kurz anrufen.'}</p>
+ ${offen.length?`<h4>Gerade ausgeschrieben</h4>${offen.map(j=>`<a class="offen" href="#job-${encodeURIComponent(j.id)}">${esc(j.titel)}<small>${CH[j.chance]}, ${esc(ort(j))}</small></a>`).join('')}`:''}
+ <div class="firmaknoepfe"><button type="button" class="knopf" data-an="${esc(f.name)}" aria-pressed="${!!an}">${an?`Angeschrieben am ${tagText(an)}`:'Als angeschrieben merken'}</button>${ziel?`<a class="voll" href="${ziel}" target="_blank" rel="noopener noreferrer">${/karriere|job|stellen|bewerb|career/i.test(f.karriere||'')?'Zur Karriereseite':'Zur Webseite'}</a>`:`<a class="voll" href="https://www.google.com/search?q=${encodeURIComponent(f.name+' '+f.ort+' Karriere')}" target="_blank" rel="noopener noreferrer">Im Netz suchen</a>`}</div></div></details>`;
+};
+const zeigeFirmen=()=>{
+ const {L,zahl,weit}=firmenListe(F,st.mitte,angeschrieben);
+ $('i-mitte').innerHTML=MITTEN.map(m=>knopf(m,'um '+m,m===st.mitte)).join('');
+ $('i-radius').innerHTML=FKM.map(r=>knopf(r,r+' km',r===F.radius)).join('');
+ $('i-bereich').innerHTML='<option value="">Alle Bereiche</option>'+Object.keys(FELD).filter(k=>zahl[k]||k===F.bereich).map(k=>`<option value="${k}"${k===F.bereich?' selected':''}>${esc(FELD[k])} (${zahl[k]||0})</option>`).join('');
+ $('i-nur').innerHTML=FNUR.map(([k,t])=>`<option value="${k}"${k===F.nur?' selected':''}>${t}</option>`).join('');
+ if($('i-q').value!==F.q)$('i-q').value=F.q;
+ $('i-treffer').textContent=`${anzahl(L.length,'Firma','Firmen')} bis ${F.radius} km um ${st.mitte}`;
+ $('i-liste').innerHTML=L.map(f=>firma(f,weit(f))).join('');$('i-leer').hidden=L.length>0;
+ merk('jobradar-firmen-v1',F);
+};
+
 /* ---------- Einzelne Stelle ---------- */
 const eur=x=>(Math.round(x/100)*100).toLocaleString('de-DE');
 const gehalt=j=>{
@@ -298,7 +334,7 @@ const stelleFuss=j=>{
 const sichern=j=>{merk('jobradar-merkliste-v1',gemerkt);stelleFuss(j);zeige();zeigeGemerkt();if(ansicht==='karte')zeichne();};
 
 /* ---------- Wege: Adresse nach # bestimmt, was zu sehen ist; so klappt die Zurück-Taste ---------- */
-const ANSICHTEN=['stellen','karte','gemerkt','mehr'];
+const ANSICHTEN=['stellen','karte','firmen','gemerkt','mehr'];
 let ansicht='',schritte=0,hoehe={},ausloeser=null;
 const wege=()=>{
  const h=location.hash.slice(1),blatt=$('blatt');
@@ -324,7 +360,7 @@ const wechsel=neu=>{
  ansicht=neu;
  for(const a of ANSICHTEN){$('v-'+a).hidden=a!==neu;}
  document.querySelectorAll('#leiste a').forEach(a=>a.getAttribute('href')==='#'+neu?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- ({stellen:zeige,karte:zeichne,gemerkt:zeigeGemerkt,mehr:zeigeMehr})[neu]();
+ ({stellen:zeige,karte:zeichne,firmen:zeigeFirmen,gemerkt:zeigeGemerkt,mehr:zeigeMehr})[neu]();
  window.scrollTo(0,hoehe[neu]||0);
 };
 const zurueck=()=>{if(schritte>0)history.back();else{history.replaceState({n:0},'','#'+(ansicht||'stellen'));wege();}};
@@ -339,6 +375,16 @@ for(const id of ['tog','branchen','felder'])klick('f-'+id,v=>{setze({[id]:st[id]
 klick('f-radius',v=>setze({radius:+v}));klick('f-mitte',v=>setze({mitte:v}));
 klick('k-radius',v=>{halt();ganz();setze({radius:+v});zeichne();});klick('k-mitte',v=>{halt();ganz();setze({mitte:v});zeichne();});
 klick('k-zoom',v=>{halt();if(v==='ganz'){ganz();maleBald();}else gleite(v==='rein'?2:.5);});
+const setzeF=o=>{Object.assign(F,o);zeigeFirmen();};
+klick('i-radius',v=>setzeF({radius:+v}));klick('i-mitte',v=>{setze({mitte:v});zeigeFirmen();});
+for(const k of ['bereich','nur'])$('i-'+k).addEventListener('change',e=>setzeF({[k]:e.target.value}));
+$('i-q').addEventListener('input',e=>setzeF({q:e.target.value}));
+$('i-weg').addEventListener('click',()=>setzeF({...fLeer,radius:150}));
+$('i-liste').addEventListener('click',e=>{
+ const b=e.target.closest('[data-an]');
+ if(b){const n=b.dataset.an;if(angeschrieben[n])delete angeschrieben[n];else angeschrieben[n]=new Date().toISOString();merk('jobradar-firmen-liste-v1',angeschrieben);offeneFirma=n;zeigeFirmen();return;}
+ const s=e.target.closest('summary');if(s)offeneFirma=s.parentElement.open?'':s.parentElement.dataset.f;
+});
 for(const k of WAHL)$('f-'+k).addEventListener('change',e=>setze({[k]:typeof START[k]==='number'?+e.target.value:e.target.value}));
 $('f-sort').addEventListener('change',e=>setze({sort:e.target.value}));
 $('f-q').addEventListener('input',e=>setze({q:e.target.value}));
@@ -421,7 +467,7 @@ new ResizeObserver(()=>{const b=$('karte').clientWidth;if(b&&b!==breite){breite=
 /* ---------- Start ---------- */
 let paketJetzt=null;
 const zeigeNur=id=>{for(const x of ['sperre','hinweis','app'])$(x).hidden=x!==id;};
-const los=d=>{const erst=!jobs.length;uebernehmen(d);zeigeNur('app');if(erst)setTimeout(verfolge,0);if(ansicht)({stellen:zeige,karte:zeichne,gemerkt:zeigeGemerkt,mehr:zeigeMehr})[ansicht]();wege();};
+const los=d=>{const erst=!jobs.length;uebernehmen(d);zeigeNur('app');if(erst)setTimeout(verfolge,0);if(ansicht)({stellen:zeige,karte:zeichne,firmen:zeigeFirmen,gemerkt:zeigeGemerkt,mehr:zeigeMehr})[ansicht]();wege();};
 const problem=t=>{$('h-text').textContent=t;$('h-neu').hidden=false;zeigeNur('hinweis');};
 const start=async()=>{
  $('h-neu').hidden=true;$('h-text').textContent='Stellen werden geladen …';
