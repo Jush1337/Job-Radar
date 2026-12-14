@@ -1,6 +1,6 @@
 'use strict';
 /* Hält App und letzte Daten auf dem Handy bereit, damit beides auch ohne Internet geht. Die Daten bleiben dabei verschlüsselt. */
-const APP='jobradar-app-bb6c2270d841',DATEN='jobradar-daten';
+const APP='jobradar-app-910668520ad3',DATEN='jobradar-daten';
 const TEILE=['./','app.css','app.js','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(APP).then(c=>c.addAll(TEILE.map(t=>new Request(t,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('jobradar-app-')&&k!==APP).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
